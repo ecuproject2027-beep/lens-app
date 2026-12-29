@@ -21,6 +21,17 @@ jobs:
           cat lens-web.zip.part* > web.zip
           unzip -q web.zip -d site
           test -f site/index.html
+      - name: Sarah's recorded sentences
+        run: |
+          mkdir -p site/voice
+          for n in v1 v2_0 $(seq -f "v3_%02g" 0 18) v4_fix $(seq -f "v5_%02g" 0 7); do
+            curl -fsSL --retry 5 --retry-all-errors "https://qauiigpzmzcdlcvgujra.supabase.co/storage/v1/object/public/voice/in-7f3kq29x/$n.zip" -o v.zip || { echo "missing $n: keeping the site as it is"; exit 1; }
+            unzip -qo v.zip -d site/voice
+          done
+          rm -f site/voice/rep.json v.zip
+          (cd site/voice && ls | grep mp3 | cut -c1-8 | tr -d '\n' > keys.txt; wc -c keys.txt)
+          test $(ls site/voice | grep -c mp3) -gt 4000
+          python3 voice-packs.py site/voice
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
